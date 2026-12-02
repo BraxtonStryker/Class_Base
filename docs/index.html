@@ -151,6 +151,8 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 60px}
 .empty{background:var(--panel);border:1px dashed var(--rule);border-radius:var(--radius);padding:18px;color:var(--muted)}
 .mml{overflow-x:auto;padding:4px 0;font-size:calc(17px * var(--fs))}
 .mml .mhl{background:var(--hl);color:var(--hl-ink);border-radius:2px}
+.fxc{display:block;max-width:100%;height:auto;background:#fff;color:#222;border-radius:4px;font:calc(13px * var(--fs)) ui-monospace,Consolas,monospace;overflow:hidden}
+.fxg{margin:10px 0}.fxg>summary{cursor:pointer;font-weight:600;padding:8px 2px;border-bottom:1px solid var(--rule)}.fxg>summary .meta{font-weight:400;margin-left:6px}
 .also{margin:4px 0 0;color:var(--muted);font-size:calc(13px * var(--fs))}
 
 /* ---------- projector ---------- */
@@ -544,7 +546,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const COURSE_KEY=(D.meta.title||'course').replace(/[^A-Za-z0-9]+/g,'_');
 const HOSTED=!!D.meta.hosted;   /* the GitHub Pages app (build.py --site): classes, offline download, service worker */
-const APP_VERSION='1.1.4';      /* shown in Settings; log each release in VERSIONS there */
+const APP_VERSION='1.2.0';      /* shown in Settings; log each release in VERSIONS there */
 /* The hosted app is called InfoBase (it was Class Base). Its data still says 'Class Base': that title is COURSE_KEY, which names
    the IndexedDB database holding people's added files, so changing it would lose them. Only the name on screen changed. */
 if(HOSTED&&D.meta.title==='Class Base'){ $('#ttl').innerHTML='Info<span>Base</span>'; $('#beta').hidden=false; } else $('#ttl').textContent=D.meta.title;
@@ -673,7 +675,7 @@ function buildIndex(){
   const add=o=>{ o.ix=docs.length; docs.push(o); };
   D.defs.forEach((d,i)=>add({type:'def',obj:d,decks:refDecks(d.refs,d.tb),fields:[[d.t,5],[d.a.join(' ; '),3],[d.d,1.1],[d.topic,0.5]]}));
   Object.values(SL).forEach(s=>add({type:'slide',obj:s,decks:new Set([s.deck]),fields:[[s.title,2.2],[(s.emph||[]).map(e=>e.t).join(' ; '),1.6],[s.text,1],[s.cap,0.9],[s.ocr,0.6]]}));
-  D.formulas.forEach(f=>add({type:'formula',obj:f,decks:refDecks(f.refs,f.tb),fields:[[f.name,3],[f.g,1],[f.note,1],[f.tex.replace(/\\[a-zA-Z]+/g,m=>' '+m.slice(1)+' '),0.5]]}));
+  D.formulas.forEach(f=>add({type:'formula',obj:f,boost:f._x?0.85:1,decks:refDecks(f.refs,f.tb),fields:f._x?[[f.name,0.6],[f.note,0.8],[f.txt,1.5]]:[[f.name,3],[f.g,1],[f.note,1],[f.tex.replace(/\\[a-zA-Z]+/g,m=>' '+m.slice(1)+' '),0.5]]}));   /* _x: found in an added PDF */
   D.trivia.forEach(t=>add({type:'trivia',obj:t,decks:refDecks(t.refs,t.tb),fields:[[t.who,3],[t.when,2],[t.fact,1.2]]}));
   D.numbers.forEach(n=>add({type:'number',obj:n,decks:refDecks(n.refs,n.tb),fields:[[n.item,3],[n.val,1.5]]}));
   D.tb.forEach(t=>add({type:'tb',obj:t,decks:refDecks([],t.ref),fields:[[t.sec,2.5],[t.tags,1.5],[t.notes,1]]}));
@@ -734,7 +736,7 @@ function search(q,deckFilter,opt){
     const cov=groups.length?hit.size/groups.length:1;
     s*=(0.35+0.65*cov*cov);
     if(ph.length>5 && d.plain.includes(ph)) s*=1.5;
-    s*=TYPEBOOST[d.type]; if(d.front) s*=0.45;
+    s*=TYPEBOOST[d.type]*(d.boost||1); if(d.front) s*=0.45;
     scores.push([s,d]);
   }
   scores.sort((a,b)=>b[0]-a[0]);
@@ -801,8 +803,8 @@ $('#types').addEventListener('click',e=>{const b=e.target.closest('.chip'); if(!
 $('#deck').addEventListener('change',e=>{deckF=e.target.value; run(); if(view==='browse') renderBrowse();});
 
 const lazyObs=('IntersectionObserver' in window)?new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){const im=en.target; lazyObs.unobserve(im); loadLazy(im);}});},{rootMargin:'300px'}):null;
-function loadLazy(im){ if(im.dataset.id) setSlideImg(im,im.dataset.id,320); else if(im.dataset.bk) renderToURL('book:'+im.dataset.bk,+im.dataset.pg,200).then(u=>{im.src=u;}).catch(()=>{im.remove();}); }
-function lazy(container){ container.querySelectorAll('img[data-id],img[data-bk]').forEach(im=>{ if(lazyObs) lazyObs.observe(im); else loadLazy(im); }); }
+function loadLazy(im){ if(im.dataset.fx){ fxImg(im); return; } if(im.dataset.id) setSlideImg(im,im.dataset.id,320); else if(im.dataset.bk) renderToURL('book:'+im.dataset.bk,+im.dataset.pg,200).then(u=>{im.src=u;}).catch(()=>{im.remove();}); }
+function lazy(container){ container.querySelectorAll('img[data-id],img[data-bk],img[data-fx]').forEach(im=>{ if(lazyObs) lazyObs.observe(im); else loadLazy(im); }); }
 
 function bookChip(ref){ if(ref&&ref.txt&&!BOOK[ref.book]) return `<span class="ref static">${esc(ref.txt)}</span>`;   /* a page reference with no book PDF to open */
   if(!ref||!BOOK[ref.book]) return ''; const b=BOOK[ref.book]; return `<button class="ref book" type="button" data-book="${esc(ref.book)}" data-page="${ref.pdf}" title="Open ${esc(b.title)} at this page">${esc(b.short)} ${esc(ref.label?('p. '+ref.label):('PDF p. '+ref.pdf))}</button>`; }
@@ -936,7 +938,7 @@ function showProj(){
     ...(tb&&BOOK[tb.book]?[`<button class="ref book" type="button" data-pr="b:${esc(tb.book)}:${tb.pdf}" aria-current="${refs.length===0}">${esc(BOOK[tb.book].short)} ${esc(tb.label?'p. '+tb.label:'PDF p. '+tb.pdf)}</button>`]:[]),
     ...(tb&&tb.txt&&!BOOK[tb.book]?[bookChip(tb)]:[])];
   projEl.innerHTML=`<div class="pbody" style="border-bottom:1px solid var(--rule)">${head}${tabs.length?`<div class="reftabs">${tabs.join('')}</div>`:''}</div><div id="projslide">${refs.length?slidePanel(refs[0],lastTerms):(tb&&BOOK[tb.book]?bookPanel(tb.book,tb.pdf,lastTerms):`<div class="noimg">${tb&&tb.txt?'No lecture slide for this item; it comes from the textbook ('+esc(tb.txt)+').':'No slide or book page linked to this item.'}</div>`)}</div>`;
-  fillPanelImages(projEl); markMath(projEl,lastTerms);
+  fillPanelImages(projEl); markMath(projEl,lastTerms); projEl.querySelectorAll('img[data-fx]').forEach(fxImg);
 }
 let projReveal=!!CBSET.S.showAnswers;
 projEl.addEventListener('click',e=>{
@@ -1120,9 +1122,13 @@ function renderBrowse(){
 $('#v-browse').addEventListener('click',e=>{ const b=e.target.closest('[data-deck]'); if(b){ deckF=b.dataset.deck; $('#deck').value=deckF; renderBrowse(); run(); e.stopPropagation(); return;} if(e.target.closest('#figonly')){ figOnly=!figOnly; renderBrowse(); e.stopPropagation(); } });
 
 function renderFormulas(){
-  const groups=[...new Set(D.formulas.map(f=>f.g))];
-  $('#v-formulas').innerHTML=`<h2>Formula sheet</h2><p class="lead">Every equation from the slides, grouped by topic, with the slide or book page it came from.</p>`+
-   groups.map(g=>`<h3 class="grp">${esc(g)}</h3>`+D.formulas.filter(f=>f.g===g).map(f=>`<div class="fx"><div><div class="nm">${esc(f.name)}</div>${f.note?`<div class="nt">${esc(f.note)}</div>`:''}${refChips(f.refs,f.tb)}</div><div class="mml">${f.mml}</div></div>`).join('')).join('');
+  const row=f=>`<div class="fx"><div><div class="nm">${esc(f.name)}</div>${f.note?`<div class="nt">${esc(f.note)}</div>`:''}${refChips(f.refs,f.tb)}</div><div class="mml">${f.mml}</div></div>`;
+  const cur=D.formulas.filter(f=>!f._x), got=D.formulas.filter(f=>f._x), groups=[...new Set(cur.map(f=>f.g))], files=[...new Set(got.map(f=>f._f))], el=$('#v-formulas');
+  el.innerHTML=`<h2>Formula sheet</h2>`+(cur.length?`<p class="lead">Every equation from the slides, grouped by topic, with the slide or book page it came from.</p>`:'')+
+   groups.map(g=>`<h3 class="grp">${esc(g)}</h3>`+cur.filter(f=>f.g===g).map(row).join('')).join('')+
+   (got.length?`<p class="lead">${cur.length?'Also found':'Equations found'} in your PDFs. Each is a picture of that spot on the page, so it reads exactly as printed, with the words just before it and a link to its slide or page. Equations that are images inside the PDF, or handwritten, can’t be picked out.</p>`+
+     files.map(id=>{ const L=got.filter(f=>f._f===id); return `<details class="fxg"${got.length<=80?' open':''}><summary>${esc(L[0].g)}<span class="meta">${L.length} formula${L.length===1?'':'s'}</span></summary>${L.map(row).join('')}</details>`; }).join(''):'');
+  lazy(el);
 }
 function renderTrivia(){
   $('#v-trivia').innerHTML=`<h2>Names, dates &amp; quotes</h2><p class="lead">People, years, books and quotes from the slides and the textbook.</p>
@@ -1190,7 +1196,7 @@ let CLASSES=[], activeCls=null, SEED=null;
 const fileTitle=f=>f.name.replace(/\.(pdf|html?)$/i,'');
 function newClass(name){ return {id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name,created:Date.now()}; }
 const curClass=()=>CLASSES.find(c=>c.id===activeCls)||CLASSES[0];
-function saveRec(f){ const r={id:f.id,name:f.name,kind:f.kind,cls:f.cls,pages:f.pages,toc:f.toc||[],added:f.added||Date.now(),emphV:f.emphV,textV:f.textV}; if(f.db) r.db=f.db; REC.set(f.id,r); return idbPut(r); }
+function saveRec(f){ const r={id:f.id,name:f.name,kind:f.kind,cls:f.cls,pages:f.pages,toc:f.toc||[],added:f.added||Date.now(),emphV:f.emphV,textV:f.textV,fxV:f.fxV}; if(f.db) r.db=f.db; REC.set(f.id,r); return idbPut(r); }
 
 /* ---------- imported databases ---------- */
 /* An exam reference page (an older database, or a course build from build.py) can be added like a PDF. Its data
@@ -1261,11 +1267,12 @@ function registerFile(f){
     if(f.kind==='notes') NOTES[f.id]={id:f.id,short,title,pages:f.pages.length,chunks:noteChunks(f.pages)};
   }
   SRC['deck:'+f.id]=()=>memBytes['deck:'+f.id]?new Uint8Array(memBytes['deck:'+f.id].slice(0)):null;
+  registerFx(f);
 }
 function unregisterFile(f){
   if(f.kind==='db'){ unregisterDb(f); return; }
   if(DECK[f.id]){ Object.keys(SL).filter(k=>SL[k].deck===f.id).forEach(k=>delete SL[k]); delete DECK[f.id]; delete deckCount[f.id]; }
-  delete BOOK[f.id]; delete QS[f.id]; delete NOTES[f.id];
+  delete BOOK[f.id]; delete QS[f.id]; delete NOTES[f.id]; unregisterFx(f);
   ['deck:','book:'].forEach(p=>{ if(pdfDocs[p+f.id]) pdfDocs[p+f.id].then(d=>d.destroy()).catch(()=>{}); delete pdfDocs[p+f.id]; });
 }
 function afterFilesChanged(){
@@ -1289,6 +1296,7 @@ function statusFor(f){
   else { s=`${n} ${f.kind==='slides'?'slide':'page'}${n===1?'':'s'} indexed`;
     if(f.kind==='slides'&&f.emphV){ const e=f.pages.reduce((a,p)=>a+(p.emph?p.emph.length:0),0); if(e) s+=`, ${e} emphasized phrase${e===1?'':'s'}`; }
     const words=f.pages.reduce((a,p)=>a+(p.text?p.text.split(/\s+/).length:0),0); if(words<n*3) s+=' (little or no text found; scanned PDF?)'; }
+  const nf=f.kind==='questions'?0:f.pages.reduce((a,p)=>a+(p.fx?p.fx.length:0),0); if(nf) s+=`, ${nf} formula${nf===1?'':'s'}`;
   return s+(f.seed?' · built into this file':'');
 }
 
@@ -1321,16 +1329,18 @@ async function extractPdf(f,buf){
   const pdf=await openPdf(buf);
   const p1=await pdf.getPage(1); const v=p1.getViewport({scale:1}); const wide=v.width>v.height;
   let toc=[]; try{ const ol=await pdf.getOutline(); if(ol){ const walk=async(items,lvl)=>{ for(const it of items){ let pg=null; try{ let dest=it.dest; if(typeof dest==='string') dest=await pdf.getDestination(dest); if(dest&&dest[0]) pg=(await pdf.getPageIndex(dest[0]))+1; }catch(e){} if(pg) toc.push({lvl,title:it.title,page:pg}); if(it.items&&it.items.length&&lvl<3) await walk(it.items,lvl+1); } }; await walk(ol,1); } }catch(e){}
-  f.toc=toc; f.pages=[];
+  f.toc=toc; f.pages=[]; const st={on:true,ms:0,n:0};
   for(let i=1;i<=pdf.numPages;i++){
     const page=await pdf.getPage(i); const vp=page.getViewport({scale:1}); const tc=await page.getTextContent();
     const pg=pageText(tc,vp);
     if(wide) pg.emph=await pageEmphasis(page,tc,vp);   // landscape = probably slides
+    const fx=await pageFx(page,tc,vp,st); if(fx.length) pg.fx=fx;
+    try{ page.cleanup(); }catch(e){}
     f.pages.push(pg);
     f.progress=i/pdf.numPages; if(i%5===0||i===pdf.numPages) drawProgress(f);
   }
   if(wide) f.emphV=EMPHV;
-  f.textV=TEXTV;
+  f.textV=TEXTV; f.fxV=FXV;
   pdf.destroy();
   if(!f.kind) f.kind=guessKind(f,wide);
 }
@@ -1412,16 +1422,208 @@ async function pageEmphasis(page,tc,vp){
   }
   return out;
 }
-/* files read by an older version (before emphasis detection, or before TEXTV's text joining) are redone in the background */
+/* ---------- formulas found in added PDFs ---------- */
+/* A PDF holds no LaTeX, only letters placed on the page, so an equation is found by how its line reads: a relation
+   sign (= < ≤ ≈ ...) with math around it (a math font, Greek, sub/superscripts, + − / ∑, calls like f(x)) and few
+   plain words. Rows that belong to it (a numerator, the limits of a sum) are taken in by position. Each one is
+   kept as a box on its page (shown as a picture of that spot, so it reads exactly as printed) plus its symbols as
+   plain text for search and the words just before it as context. FXV versions this; older files are redone. */
+const FXV=1;
+const MATHFONT=/math|cmmi|cmsy|cmex|msam|msbm|lmmi|lmsy|symbol|mt.?extra|rsfs|eufm|txmi|txsy|pxmi|pxsy|esint|stmary/i;
+const BIGFONT=/cmex|lmex|size[1-4]|mt.?extra/i;
+const ITALFONT=/ital|obli|cmti|slant|-it$/i;
+const MATHCH=/[≤≥≠≈≡∝≅≜≔→←↔⇒⇔∑∏∫∮√∂∇∞±∓×÷·∘⊕⊗∈∉⊂⊆∪∩∀∃∧∨¬∥⟨⟩′″Α-Ωα-ωϑϕϵ\u{1D400}-\u{1D7FF}]/u;
+const RELCH=/[=≤≥≠≈≡∝≅≜≔<>]/;
+const OPCH=/[+\-−–∗*\/^±×÷·∑∏∫√∂∇∈|]/;
+const FXFN=new Set('sin cos tan cot sec csc log ln lg exp max min lim arg det var cov sup inf mod gcd lcm dim tr sgn erf sinh cosh tanh sqrt sign argmax argmin sinc rect rank diag dx dy dt dz'.split(' '));
+const FXWORD=new Set('a an the of to in is are be by for on with as at it and or not no if we so do can let then thus when where from that this has have was were will all any each per its but than such our you one two get got set see use via'.split(' '));
+function fxFont(page,name){ try{ if(!name||!page.commonObjs.has(name)) return null; const f=page.commonObjs.get(name); if(!f) return null; const n=f.name||'';
+  return {math:MATHFONT.test(n),big:BIGFONT.test(n),ital:!!f.italic||ITALFONT.test(n)}; }catch(e){ return null; } }
+/* tcItems: PDF.js text items of one page; vp: its viewport at scale 1; fontOf(fontName) -> {math,big,ital}|null.
+   Returns [{b:[x0,y0,x1,y1] in points from the page's top left, h: type size, t: text, c: context, n: number, i: 1 if inside a sentence}] */
+function pageFormulas(tcItems,vp,fontOf){
+  const W=vp.width, H=vp.height;
+  /* 1. words: touching items on one baseline at one size are one word (PDF.js splits where the font changes) */
+  const raw=[];
+  for(const it of tcItems){ if(!('str' in it)||!it.str||!it.str.trim()) continue;
+    const t=it.transform; if(Math.abs(t[1])>0.01*Math.abs(t[0])+0.01) continue;   /* rotated text: axis labels */
+    const h=Math.hypot(t[2],t[3]); if(!(h>3)) continue;
+    const f=fontOf(it.fontName)||{}, s=it.str, n=s.length, w=it.width||0;
+    let i=0; while(i<n){ while(i<n&&/\s/.test(s[i])) i++; let j=i; while(j<n&&!/\s/.test(s[j])) j++;
+      if(j>i) raw.push({s:s.slice(i,j).normalize('NFKC'),x0:t[4]+w*i/n,x1:t[4]+w*j/n,y:t[5],h,math:!!f.math,big:!!f.big,ital:!!f.ital});
+      i=j; } }
+  if(raw.length<3||raw.length>6000) return [];
+  /* 2. lines: the biggest type sets a baseline; smaller type just above or below it (sub/superscripts) joins it */
+  const lines=[];
+  raw.slice().sort((a,b)=>b.h-a.h).forEach(w=>{ let best=null, bd=1e9;
+    for(const L of lines){ const dy=Math.abs(w.y-L.y); if(dy>0.55*L.h||dy>=bd) continue;
+      if(dy>0.12*L.h&&w.h>0.86*L.h) continue;   /* same size on another baseline: another row */
+      if(dy>0.12*L.h&&!L.ws.some(o=>w.x0<o.x1+L.h*1.2&&w.x1>o.x0-L.h*1.2)) continue;
+      best=L; bd=dy; }
+    if(best){ w.sub=Math.abs(w.y-best.y)>0.12*best.h||w.h<0.8*best.h; best.ws.push(w); } else lines.push({y:w.y,h:w.h,ws:[w]}); });
+  /* 3. segments: a line is cut at wide gaps (columns, an equation number at the margin, labels in a figure) */
+  const segs=[];
+  for(const L of lines){ L.ws.sort((a,b)=>a.x0-b.x0); let cur=null;
+    for(const w of L.ws){ if(cur&&w.x0-cur.x1>Math.max(2.4*L.h,20)){ segs.push(cur); cur=null; }
+      if(!cur) cur={ws:[],x0:w.x0,x1:w.x1,y:L.y,h:L.h};
+      const p=cur.ws[cur.ws.length-1];
+      if(p&&!p.sub&&!w.sub&&w.x0-p.x1<0.1*L.h&&Math.abs(w.h-p.h)<0.5){ const pl=/[A-Za-z]/.test(p.s), wl=/[A-Za-z]/.test(w.s); if(!pl||wl){ p.math=pl?p.math&&w.math:w.math; p.ital=pl?p.ital&&w.ital:w.ital; } p.s+=w.s; p.x1=w.x1; }   /* one word */
+      else cur.ws.push(w);
+      cur.x1=Math.max(cur.x1,w.x1); }
+    if(cur) segs.push(cur); }
+  /* 4. what each word is: m math, n number, p plain word, w a word used as math ("Entropy(S)") */
+  const kind=w=>{ const s=w.s.replace(/^[•▪◦‣·○●■□➢►▶✓–—]+/,''); if(!s) return 'x';
+    const core=s.replace(/^[(\[{"'“]+|[)\]}.,;:!?"'”]+$/g,''), letters=core.replace(/[^A-Za-z]/g,'');
+    if(!core) return /[()\[\]{}|]/.test(s)?'m':'x';
+    if(/^[\d.,]+%?$/.test(core)) return 'n';
+    if(w.math||w.sub||MATHCH.test(core)) return 'm';
+    if(/^[A-Za-z]+$/.test(core)){ const lc=core.toLowerCase();
+      if(FXFN.has(lc)) return 'm';
+      if(lc==='otherwise'||lc==='elsewhere'||lc==='else') return 'n';
+      if(core.length===1) return (/[aAI]/.test(core)&&!w.ital)?'p':'m';
+      if(core.length<=3) return FXWORD.has(lc)?'p':(w.ital||core===core.toUpperCase())?'m':'p';
+      return (core.length<=5&&core===core.toUpperCase()&&!FXWORD.has(lc))?'m':'p'; }
+    if(!letters) return 'm';                                   /* operators, brackets, digits with signs */
+    const runs=core.match(/[A-Za-z]+/g)||[], long=runs.filter(r=>r.length>=4&&!FXFN.has(r.toLowerCase())&&r!==r.toUpperCase());
+    if(!long.length) return 'm';                               /* x1, 2x, f(x), P(A|B), TP+TN */
+    return /[()=+\/^_|]/.test(core)?'w':'p'; };               /* Entropy(S)  vs  well-known */
+  const isRel=w=>RELCH.test(w.s)&&!/^[<>]{2,}$/.test(w.s)&&!/^[-=]{3,}$/.test(w.s);
+  const strong=w=>w.k==='w'||(w.k==='m'&&(w.math||w.sub||OPCH.test(w.s)||/[A-Za-z]\(|[²³]/.test(w.s)||MATHCH.test(w.s.replace(/[≤≥≠≈≡∝≅≜≔]/g,''))));
+  const judge=ws=>{ let rel=0, E=0, P=0, run=0, maxRun=0, vars=new Set(), firstRel=-1, lastRel=-1;
+    ws.forEach((w,i)=>{ if(w.k==='p'){ P++; run++; maxRun=Math.max(maxRun,run); } else if(w.k!=='x') run=0;
+      if(w.k==='m'||w.k==='w'){ if(isRel(w)){ rel++; if(firstRel<0) firstRel=i; lastRel=i; } if(strong(w)) E++;
+        const v=w.s.replace(/[^A-Za-zΑ-ω]/g,''); if(v) vars.add(v); } });
+    return {rel,E,P,maxRun,vars:vars.size,firstRel,lastRel,n:ws.filter(w=>w.k!=='x').length}; };
+  const ok=(j,ws)=>{ if(!j.rel||j.n<3) return false;
+    const a=ws.findIndex(w=>w.k!=='x'), b=ws.length-1-[...ws].reverse().findIndex(w=>w.k!=='x');
+    const lone=w=>/^[=≤≥≠≈≡∝≅≜≔<>]+$/.test(w.s);
+    if(lone(ws[b])) return false;                               /* ends on the sign: no right-hand side here */
+    if(lone(ws[a])&&ws[a].s!=='=') return false;
+    return j.E>=1||j.vars>=2&&j.rel>=1&&ws.some(w=>w.k==='m'&&!isRel(w)&&/[A-Za-z]/.test(w.s)&&w.ital); };
+  const found=[];
+  for(const S of segs){ S.ws.forEach(w=>{ w.k=kind(w); });
+    S.P=S.ws.filter(w=>w.k==='p').length; S.M=S.ws.filter(w=>w.k==='m'||w.k==='n'||w.k==='w').length;
+    const j=judge(S.ws);
+    if(ok(j,S.ws)&&j.maxRun<=3&&j.P<=8&&j.P<=Math.max(3,j.n*0.6)){ found.push({segs:[S],ws:S.ws.slice(),inl:0}); S.used=1; continue; }
+    /* a sentence with an equation in it: keep the run of math words around the sign */
+    if(!j.rel) continue;
+    let i=0; while(i<S.ws.length){ while(i<S.ws.length&&(S.ws[i].k==='p'||S.ws[i].k==='x')) i++; let e=i; while(e<S.ws.length&&S.ws[e].k!=='p'&&S.ws[e].k!=='x') e++;
+      const run=S.ws.slice(i,e); if(run.length>=3){
+        const jr=judge(run); if(ok(jr,run)&&jr.E>=1&&jr.firstRel>0) found.push({segs:[],ws:run,inl:1,host:S}); }
+      i=Math.max(e,i+1); } }
+  if(!found.length) return [];
+  /* 5. boxes, in points with y up; big operators (∑ ∫ from an extension font) hang far below their baseline */
+  const wbox=w=>w.big?[w.x0,w.y-1.5*w.h,w.x1,w.y+0.9*w.h]:[w.x0,w.y-0.28*w.h,w.x1,w.y+0.82*w.h];
+  const box=ws=>{ let b=[1e9,1e9,-1e9,-1e9]; ws.forEach(w=>{ const c=wbox(w); b=[Math.min(b[0],c[0]),Math.min(b[1],c[1]),Math.max(b[2],c[2]),Math.max(b[3],c[3])]; }); return b; };
+  found.forEach(F=>{ F.b=box(F.ws); F.h=Math.max(...F.ws.map(w=>w.sub?0:w.h))||F.ws[0].h; });
+  /* "x(t) =" standing left of what it equals (the rows of a piecewise definition, a tall fraction) */
+  for(const S of segs){ if(S.used||S.P>1) continue; const ws=S.ws.filter(w=>w.k!=='x'); if(ws.length<2||!/^[=≤≥≈≡≜≔]$/.test(ws[ws.length-1].s)) continue;
+    const hit=found.filter(F=>F&&!F.inl&&F.b[0]-S.x1>-0.5*S.h&&F.b[0]-S.x1<4*S.h&&S.y>F.b[1]-1.6*S.h&&S.y<F.b[3]+1.6*S.h);
+    if(!hit.length) continue; const A=hit[0]; S.used=1; A.ws.push(...S.ws); A.segs.unshift(S);
+    hit.slice(1).forEach(B=>{ A.ws.push(...B.ws); A.segs.push(...B.segs); found[found.indexOf(B)]=null; }); A.b=box(A.ws); }
+  /* an equation whose line stops at the sign ("x(t) =" before a tall fraction) must take in what follows */
+  for(const S of segs){ if(S.used||S.P>3) continue; const ws=S.ws.filter(w=>w.k!=='x'); if(ws.length<2||ws.length>9||!/^[=≤≥≈≡≜≔]$/.test(ws[ws.length-1].s)) continue;
+    S.used=1; found.push({segs:[S],ws:S.ws.slice(),inl:0,open:1,b:box(S.ws),h:S.h}); }
+  /* rows that are all math and sit right above, below or beside it belong to the equation: a numerator, the
+     limits of a sum, an integral sign */
+  const free=segs.filter(S=>!S.used&&S.P===0&&S.M>0&&S.ws.length<=14);
+  for(let round=0;round<5;round++){ let grew=false;
+    for(const F of found){ if(!F) continue;
+      for(const S of free){ if(S.used) continue; const b=box(S.ws);
+        const dy=Math.max(b[1]-F.b[3],F.b[1]-b[3],0), dx=Math.max(b[0]-F.b[2],F.b[0]-b[2],0);
+        if(dy>0.45*F.h||dx>1.3*F.h) continue;
+        if(dx===0&&dy>0&&(b[0]<F.b[0]-6*F.h||b[2]>F.b[2]+6*F.h)) continue;
+        if(dx>0&&dy>0&&!F.open) continue;
+        if(F.inl&&(dx===0||b[0]<F.b[2])) continue;   /* in a sentence, only what follows on the right */
+        S.used=1; F.ws.push(...S.ws); F.segs.push(S); F.b=box(F.ws); F.grew=1; grew=true; } }
+    if(!grew) break; }
+  /* two finds that overlap are one equation (a tall fraction whose halves each read as one) */
+  for(let i=0;i<found.length;i++) for(let k=i+1;k<found.length;k++){ const A=found[i], B=found[k]; if(!A||!B||A.inl||B.inl) continue;
+    const oy=Math.min(A.b[3],B.b[3])-Math.max(A.b[1],B.b[1]), ox=Math.min(A.b[2],B.b[2])-Math.max(A.b[0],B.b[0]);
+    if(oy>0.35*Math.min(A.b[3]-A.b[1],B.b[3]-B.b[1])&&ox>-1.5*A.h){ A.ws.push(...B.ws); A.segs.push(...B.segs); A.b=box(A.ws); if(!B.open) A.open=0; A.grew=1; found[k]=null; k=i; } }
+  /* 6. text, context, equation number */
+  const out=[];
+  const rows=ws=>{ const r=[]; ws.slice().sort((a,b)=>b.y-a.y).forEach(w=>{ const L=r.find(q=>Math.abs(q.y-w.y)<0.5*Math.max(q.h,w.h)); if(L) L.ws.push(w); else r.push({y:w.y,h:w.h,ws:[w]}); });
+    return r.map(q=>q.ws.sort((a,b)=>a.x0-b.x0).map(w=>w.s).join(' ')).join('  '); };
+  const prose=segs.filter(S=>S.P>=2&&S.P>=S.ws.length*0.4);
+  for(const F of found){ if(!F||(F.open&&!F.grew)) continue;
+    const real=F.ws.filter(w=>w.k!=='x');
+    if(real.length<=3&&!real.some(w=>w.sub||OPCH.test(w.s)||/[A-Za-z]\(/.test(w.s))) continue;   /* "n = 0", "k = 5" */
+    let t=rows(F.ws).replace(/^[•▪◦‣·○●■□➢►▶✓–—\s]+/,'').replace(/\s+/g,' ').trim(); if(F.inl) t=t.replace(/[.,;:]+$/,'');
+    if(t.length<3||t.length>400) continue;
+    const px=Math.max(3,0.35*F.h), py=Math.max(3,0.32*F.h), b=[F.b[0]-px,F.b[1]-py,F.b[2]+px,F.b[3]+py];
+    if(b[2]-b[0]>0.98*W&&b[3]-b[1]>0.6*H) continue;
+    const r=vp.convertToViewportRectangle(b), o={b:[Math.max(0,Math.min(r[0],r[2])),Math.max(0,Math.min(r[1],r[3])),Math.min(W,Math.max(r[0],r[2])),Math.min(H,Math.max(r[1],r[3]))].map(v=>Math.round(v*10)/10),h:Math.round(F.h*10)/10,t};
+    if(o.b[2]-o.b[0]<4||o.b[3]-o.b[1]<4) continue;
+    if(F.inl){ o.i=1; o.c=F.host.ws.filter(w=>!w.sub).map(w=>w.s).join(' ').slice(0,200); }
+    else{
+      /* "(3.12)" out at the margin on the same line */
+      const y0=F.segs[0].y; const num=segs.find(S=>!F.segs.includes(S)&&Math.abs(S.y-y0)<0.6*F.h&&S.ws.length<=2&&/^\(?(?:[A-Z]|\d{1,2})(?:[.\-–]\d{1,3}){0,2}[a-z]?\)$/.test(S.ws.map(w=>w.s).join('')));
+      if(num) o.n=num.ws.map(w=>w.s).join('').replace(/^\(?/,'(');
+      /* the nearest lines of words above it, in the same column */
+      const above=prose.filter(S=>S.y>F.b[3]-0.2*F.h&&S.y-F.b[3]<3.2*Math.max(S.h,F.h)&&S.x0<F.b[2]+4*F.h&&S.x1>F.b[0]-4*F.h).sort((a,b)=>a.y-b.y).slice(0,2).reverse();
+      const c=above.map(S=>S.ws.filter(w=>!w.sub).map(w=>w.s).join(' ')).join(' ').replace(/\s+/g,' ').trim();
+      if(c) o.c=c.length>200?'… '+c.slice(-200):c; }
+    out.push(o); }
+  out.sort((a,b)=>a.b[1]-b.b[1]||a.b[0]-b.b[0]);
+  return out.slice(0,16);
+}
+/* Fonts are only known once the page's drawing commands are read, which is slow on scanned or picture-heavy
+   books. st keeps count: when that averages over 150 ms a page the rest of the file goes without (math fonts and
+   italics then don't count as evidence; signs, Greek and sub/superscripts still do). */
+async function pageFx(page,tc,vp,st){
+  if(!tc.items.some(it=>it.str&&RELCH.test(it.str))) return [];
+  if(st.on){ const t=performance.now(); try{ await page.getOperatorList(); }catch(e){} st.ms+=performance.now()-t; st.n++; if(st.n>=8&&st.ms/st.n>150) st.on=false; }
+  try{ return pageFormulas(tc.items,vp,n=>fxFont(page,n)); }catch(e){ return []; }
+}
+/* Found formulas join D.formulas (tagged _x) next to curated ones. A formula repeated on later slides of a deck
+   (a slide built up step by step) is listed once, with each slide as a reference. */
+const FXC={};
+function registerFx(f){
+  if(f.kind==='questions') return;
+  const slides=f.kind==='slides', title=fileTitle(f), seen=new Map(), key=(slides?'deck:':'book:')+f.id;
+  f.pages.forEach((p,i)=>(p.fx||[]).forEach((x,k)=>{
+    const dk=x.t.replace(/\s+/g,''), sid=f.id+'-'+(i+1), old=seen.get(dk);
+    if(old){ if(slides&&old.refs.length<6&&!old.refs.includes(sid)) old.refs.push(sid); return; }
+    const sc=Math.max(0.75,Math.min(2.2,16/(x.h||12))), w=Math.max(8,Math.round((x.b[2]-x.b[0])*sc)), h=Math.max(8,Math.round((x.b[3]-x.b[1])*sc)), id=f.id+'.'+(i+1)+'.'+k;
+    const o={_f:f.id,_x:id,g:title,name:slides?(p.title||'Slide '+(i+1)):((x.n?'Equation '+x.n:'Equation')+', page '+(i+1)),tex:'',txt:x.t,note:x.c||'',refs:slides?[sid]:[],tb:slides?null:{book:f.id,pdf:i+1,label:''},crop:{key,pg:i+1,b:x.b},
+      mml:`<img class="fxc" data-fx="${esc(id)}" alt="${esc(x.t)}" style="width:${w}px;aspect-ratio:${w}/${h}">`};
+    FXC[id]=o; seen.set(dk,o); D.formulas.push(o); }));
+}
+function unregisterFx(f){ D.formulas=D.formulas.filter(o=>{ if(o._f!==f.id||!o._x) return true; delete FXC[o._x]; return false; }); }
+/* the picture of a formula: its page is drawn once (the last two pages are kept) and the box is cut out of it */
+const fxPages=new Map(); let fxChain=Promise.resolve();
+function fxPage(key,n){ const ck=key+'|'+n; let p=fxPages.get(ck);
+  if(p){ fxPages.delete(ck); fxPages.set(ck,p); return p; }
+  p=(async()=>{ const pdf=await getPdf(key), page=await pdf.getPage(n), sc=Math.min(4,2.2*(window.devicePixelRatio||1)), vp=page.getViewport({scale:sc});
+    const c=document.createElement('canvas'); c.width=Math.ceil(vp.width); c.height=Math.ceil(vp.height); const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height);
+    await page.render({canvasContext:ctx,viewport:vp}).promise; return {c,sc}; })();
+  fxPages.set(ck,p); p.catch(()=>fxPages.delete(ck));
+  if(fxPages.size>2) fxPages.delete(fxPages.keys().next().value);
+  return p; }
+function cropURL(c){ const ck='fx|'+c.key+'|'+c.pg+'|'+c.b.join(',');
+  if(urlCache.has(ck)) return urlCache.get(ck);
+  const p=(fxChain=fxChain.catch(()=>{}).then(async()=>{ const {c:pc,sc}=await fxPage(c.key,c.pg);
+    const x=Math.max(0,Math.floor(c.b[0]*sc)), y=Math.max(0,Math.floor(c.b[1]*sc)), w=Math.max(1,Math.min(pc.width-x,Math.ceil((c.b[2]-c.b[0])*sc))), h=Math.max(1,Math.min(pc.height-y,Math.ceil((c.b[3]-c.b[1])*sc)));
+    const k=document.createElement('canvas'); k.width=w; k.height=h; k.getContext('2d').drawImage(pc,x,y,w,h,0,0,w,h);
+    const blob=await new Promise(r=>k.toBlob(r,'image/webp',0.92)); return blob?URL.createObjectURL(blob):k.toDataURL(); }));
+  urlCache.set(ck,p); p.catch(()=>urlCache.delete(ck)); return p; }
+/* with no PDF to draw from, the formula's text (the alt) stays */
+function fxImg(im){ const o=FXC[im.dataset.fx]; if(!o||im.dataset.on) return; im.dataset.on='1';
+  cropURL(o.crop).then(u=>{ im.src=u; }).catch(()=>{ im.style.aspectRatio='auto'; im.style.padding='4px 6px'; }); }
+
+/* files read by an older version (before emphasis detection, TEXTV's text joining or formula finding) are redone in the background */
 async function refreshFile(f){
-  const needText=f.textV!==TEXTV, needEmph=f.kind==='slides'&&f.emphV!==EMPHV;
-  if(f.kind==='db'||(!needText&&!needEmph)||f.seed||!hasPdf||!memBytes['deck:'+f.id]) return;
+  const needText=f.textV!==TEXTV, needEmph=f.kind==='slides'&&f.emphV!==EMPHV, needFx=f.kind!=='questions'&&f.fxV!==FXV;
+  if(f.kind==='db'||(!needText&&!needEmph&&!needFx)||f.seed||!hasPdf||!memBytes['deck:'+f.id]) return;
   try{
-    const pdf=await openPdf(memBytes['deck:'+f.id]);
+    const pdf=await openPdf(memBytes['deck:'+f.id]), st={on:true,ms:0,n:0};
     for(let i=1;i<=Math.min(pdf.numPages,f.pages.length);i++){ const page=await pdf.getPage(i), tc=await page.getTextContent(), vp=page.getViewport({scale:1});
       if(needText) Object.assign(f.pages[i-1],pageText(tc,vp));
-      if(needEmph) f.pages[i-1].emph=await pageEmphasis(page,tc,vp); }
-    pdf.destroy(); if(needText) f.textV=TEXTV; if(needEmph) f.emphV=EMPHV; saveRec(f).catch(()=>{});
+      if(needEmph) f.pages[i-1].emph=await pageEmphasis(page,tc,vp);
+      if(needFx){ const fx=await pageFx(page,tc,vp,st); if(fx.length) f.pages[i-1].fx=fx; else delete f.pages[i-1].fx; }
+      try{ page.cleanup(); }catch(e){} }
+    pdf.destroy(); if(needText) f.textV=TEXTV; if(needEmph) f.emphV=EMPHV; if(needFx) f.fxV=FXV; saveRec(f).catch(()=>{});
     if(FILES.includes(f)){ unregisterFile(f); registerFile(f); f.status=statusFor(f); afterFilesChanged(); }
   }catch(e){}
 }
@@ -1728,7 +1930,7 @@ async function downloadOffline(){
       if(f.kind==='db'){ const st=memBytes['db:'+f.id]; if(!st) continue; const books={}; for(const b in st.books) books[b]=await bufToB64(st.books[b]);
         files.push({id:f.id,name:f.name,kind:'db',pages:[],db:f.db,imgs:st.imgs,books}); continue; }
       if(!memBytes['deck:'+f.id]) continue;
-      files.push({id:f.id,name:f.name,kind:f.kind,pages:f.pages,toc:f.toc||[],emphV:f.emphV,textV:f.textV,b64:await bufToB64(memBytes['deck:'+f.id])}); }
+      files.push({id:f.id,name:f.name,kind:f.kind,pages:f.pages,toc:f.toc||[],emphV:f.emphV,textV:f.textV,fxV:f.fxV,b64:await bufToB64(memBytes['deck:'+f.id])}); }
     const seed=files.length?'<script type="application/json" id="seedfiles">'+JSON.stringify({v:1,cls:{id:c.id,name:c.name},files}).replace(/</g,'\\u003c')+'<\/script>\n':'';
     const name=(files.length?c.name.replace(/[\\/:*?"<>|]+/g,' ').trim()+' - ':'')+'InfoBase.html';
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html.slice(0,at),seed,html.slice(at)],{type:'text/html'})); a.download=name;
@@ -1754,6 +1956,7 @@ const SETTINGS_UI=[
     {key:'showAnswers',label:'Show answers right away',desc:'Off hides each answer until you click Show answer.',type:'switch'}]}
 ];
 const VERSIONS=[
+  ['1.2.0','Formulas are found in the PDFs you add. Equations on slides, note sheets and book pages show up in search and on the Formula sheet tab as pictures of the page, so they read exactly as printed, each with a link to its slide or page. PDFs you added earlier are re-read once in the background. Equations that are images inside the PDF, or handwritten, can’t be picked out.'],
   ['1.1.4','RunDown is blue in the study apps menu.'],
   ['1.1.3','RunDown, a new Markdown word processor, joins the study apps menu.'],
   ['1.1.2','On phones the browser’s top bar is InfoBase green in light mode, as it’s QuizQrusher indigo and CwikCard orange, instead of white.'],
@@ -1822,7 +2025,7 @@ if(HOSTED){
 /* ================= start ================= */
 buildIndex(); fillDeckSelect(); updateTabs(); fitProj(); run(); qEl.focus();
 startFiles();
-window.__studydb={docs:()=>docs.length,openBook,openSlide,BVS,classes:()=>CLASSES.map(c=>c.name),questions:()=>Object.values(QS).map(S=>S.list),files:()=>FILES.map(f=>({name:f.name,kind:f.kind,status:f.status})),parseQuestions};
+window.__studydb={docs:()=>docs.length,formulas:()=>D.formulas.map(f=>({name:f.name,g:f.g,txt:f.txt||'',note:f.note||'',found:!!f._x,refs:f.refs})),pageFormulas,openBook,openSlide,BVS,classes:()=>CLASSES.map(c=>c.name),questions:()=>Object.values(QS).map(S=>S.list),files:()=>FILES.map(f=>({name:f.name,kind:f.kind,status:f.status})),parseQuestions};
 })();
 </script>
 </body>

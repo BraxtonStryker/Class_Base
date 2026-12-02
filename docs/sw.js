@@ -9,7 +9,7 @@
  * - Added PDFs live in IndexedDB, not here; this worker never touches them.
  */
 "use strict";
-const VERSION = "4511019aa239";
+const VERSION = "658e5c77e755";
 const CACHE = "classBase-" + VERSION;
 const PRECACHE = [
   "./",
