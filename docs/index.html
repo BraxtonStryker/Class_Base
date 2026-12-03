@@ -253,6 +253,7 @@ td.when{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
 .frow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--rule);border-radius:var(--radius);padding:10px 14px;margin:8px 0}
 .frow .nm{font-weight:600;overflow-wrap:anywhere}
 .frow .st{color:var(--muted);font-size:calc(13px * var(--fs))}
+.frow .qsol{display:flex;gap:6px;align-items:center;margin-top:4px;color:var(--muted);font-size:calc(13px * var(--fs));cursor:pointer}
 .prog{height:4px;background:var(--soft);border-radius:2px;overflow:hidden;margin-top:6px}
 .prog i{display:block;height:100%;background:var(--accent);width:0}
 .dropcover{position:fixed;inset:0;z-index:60;background:color-mix(in srgb,var(--accent) 12%,transparent);border:4px dashed var(--accent);display:none;align-items:center;justify-content:center;font:700 calc(22px * var(--fs)) var(--sans);color:var(--accent);pointer-events:none}
@@ -279,12 +280,13 @@ td.when{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
 .opts li{margin:2px 0}
 .opts li.ok{color:var(--green);font-weight:650}
 .opts li.ok::after{content:" \2713"}
+.opts li.no{color:var(--red);text-decoration:line-through}
 .qcard{background:var(--panel);border:1px solid var(--rule);border-radius:var(--radius);padding:12px 14px;margin:8px 0}
 .qcard .stem{font:calc(15px * var(--fs))/calc(1.55 * var(--lh)) var(--serif);margin:0}
 .qcard .qn{font:700 calc(14px * var(--fs)) var(--sans);margin-right:8px;font-variant-numeric:tabular-nums}
 .qbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
 .qbtns .ref{margin:0}
-.ans{margin-top:8px;padding:8px 10px;background:var(--accent-soft);border-radius:var(--radius-sm);font-size:calc(14px * var(--fs))}
+.ans{white-space:pre-line;margin-top:8px;padding:8px 10px;background:var(--accent-soft);border-radius:var(--radius-sm);font-size:calc(14px * var(--fs))}
 .rel{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:8px;font-size:calc(12.5px * var(--fs))}
 .rel .refs-in{display:contents}
 .welcome{padding:22px 24px;color:var(--ink)}
@@ -546,7 +548,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const COURSE_KEY=(D.meta.title||'course').replace(/[^A-Za-z0-9]+/g,'_');
 const HOSTED=!!D.meta.hosted;   /* the GitHub Pages app (build.py --site): classes, offline download, service worker */
-const APP_VERSION='1.2.0';      /* shown in Settings; log each release in VERSIONS there */
+const APP_VERSION='1.2.1';      /* shown in Settings; log each release in VERSIONS there */
 /* The hosted app is called InfoBase (it was Class Base). Its data still says 'Class Base': that title is COURSE_KEY, which names
    the IndexedDB database holding people's added files, so changing it would lose them. Only the name on screen changed. */
 if(HOSTED&&D.meta.title==='Class Base'){ $('#ttl').innerHTML='Info<span>Base</span>'; $('#beta').hidden=false; } else $('#ttl').textContent=D.meta.title;
@@ -826,7 +828,7 @@ function card(d,terms){
   else if(d.type==='trivia'){ k=`<span class="badge b-trivia">Name / date</span><span>${esc(o.when)}</span>`; h=highlight(o.who,terms); s=`<p class="s">${highlight(o.fact,terms)}</p>`; extra=refChips(o.refs,o.tb); }
   else if(d.type==='number'){ k=`<span class="badge b-number">Key number</span>`; h=highlight(o.item,terms); s=`<p class="s">${highlight(o.val,terms)}</p>`; extra=refChips(o.refs,o.tb); }
   else if(d.type==='tb'){ k=`<span class="badge b-tb">Book index</span><span>${esc(o.ch)}</span>`; h=highlight(o.sec,terms); s=`<p class="s">${highlight(o.notes,terms)}</p>`; extra=refChips([],o.ref); }
-  else if(d.type==='question'){ const S=QS[o.f], q=S&&S.list[o.i]; if(!q) return ''; k=`<span class="badge b-q">Practice question</span><span>${esc(S.short)} #${q.n}</span>`; h=highlight(q.stem.length>240?q.stem.slice(0,238)+'…':q.stem,terms); s=optsHTML(q,terms,false); extra=`<div class="refs">${bookChip({book:o.f,pdf:q.pg,label:''})}</div>`; }
+  else if(d.type==='question'){ const S=QS[o.f], q=S&&S.list[o.i]; if(!q) return ''; k=`<span class="badge b-q">Practice question</span><span>${esc(S.short)} #${esc(qNo(q))}</span>`; h=highlight(q.stem.length>240?q.stem.slice(0,238)+'…':q.stem,terms); s=optsHTML(q,terms,false); extra=`<div class="refs">${bookChip({book:o.f,pdf:q.pg,label:''})}</div>`; }
   else if(d.type==='note'){ const N=NOTES[o.f], c=N&&N.chunks[o.i]; if(!c) return ''; k=`<span class="badge b-note">Note sheet</span><span>${esc(N.short)}, page ${c.pg}</span>`; h=highlight(c.h||N.title,terms); s=`<p class="s sans note">${highlight(c.t,terms)}</p>`; extra=`<div class="refs">${bookChip({book:o.f,pdf:c.pg,label:''})}</div>`; }
   else if(d.type==='qa'){ k=`<span class="badge b-qa">Q&amp;A</span><span>${esc(o.src)}</span>`; h=highlight(o.q,terms); s=`<p class="s">${highlight(o.a,terms)}</p>`; extra=refChips([],o.ref); }
   return `<div><div class="k">${k}</div><h3>${h}</h3>${s}${extra}</div>${side?`<div>${side}</div>`:''}`;
@@ -918,8 +920,8 @@ function showProj(){
   if(!results.length){projEl.innerHTML='';return;}
   const d=results[sel][1], o=d.obj;
   if(d.type==='slide'){ projEl.innerHTML=slidePanel(o.id,lastTerms); fillPanelImages(projEl); return; }
-  if(d.type==='question'){ const S=QS[o.f], q=S.list[o.i], has=q.ans!=null||!!q.ansText;
-    projEl.innerHTML=`<div class="pbody"><p class="meta" style="margin:0 0 6px">${esc(S.title)}, question ${q.n}</p><p class="pdef">${highlight(q.stem,lastTerms)}</p>${optsHTML(q,lastTerms,projReveal)}${projReveal?ansHTML(q):''}
+  if(d.type==='question'){ const S=QS[o.f], q=S.list[o.i], has=qHas(q);
+    projEl.innerHTML=`<div class="pbody"><p class="meta" style="margin:0 0 6px">${esc(S.title)}, question ${esc(qNo(q))}</p><p class="pdef">${highlight(q.stem,lastTerms)}</p>${optsHTML(q,lastTerms,projReveal)}${projReveal?ansHTML(q):''}
      <div class="qbtns">${has?`<button class="btn" type="button" data-preveal>${projReveal?'Hide answer':'Show answer'}</button>`:''}${bookChip({book:o.f,pdf:q.pg,label:''})}</div>
      <h4>Best matches in your notes</h4><div class="refs">${relatedHTML(q)}</div></div>`; return; }
   if(d.type==='page'){ projEl.innerHTML=bookPanel(o.book,o.n,lastTerms); fillPanelImages(projEl); return; }
@@ -1196,7 +1198,7 @@ let CLASSES=[], activeCls=null, SEED=null;
 const fileTitle=f=>f.name.replace(/\.(pdf|html?)$/i,'');
 function newClass(name){ return {id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name,created:Date.now()}; }
 const curClass=()=>CLASSES.find(c=>c.id===activeCls)||CLASSES[0];
-function saveRec(f){ const r={id:f.id,name:f.name,kind:f.kind,cls:f.cls,pages:f.pages,toc:f.toc||[],added:f.added||Date.now(),emphV:f.emphV,textV:f.textV,fxV:f.fxV}; if(f.db) r.db=f.db; REC.set(f.id,r); return idbPut(r); }
+function saveRec(f){ const r={id:f.id,name:f.name,kind:f.kind,cls:f.cls,pages:f.pages,toc:f.toc||[],added:f.added||Date.now(),emphV:f.emphV,textV:f.textV,fxV:f.fxV}; if(f.qsol!=null) r.qsol=f.qsol; if(f.db) r.db=f.db; REC.set(f.id,r); return idbPut(r); }
 
 /* ---------- imported databases ---------- */
 /* An exam reference page (an older database, or a course build from build.py) can be added like a PDF. Its data
@@ -1263,7 +1265,7 @@ function registerFile(f){
   } else {
     BOOK[f.id]={id:f.id,short,title,file:f.name,embedded:false,user:true,qs:f.kind==='questions',notes:f.kind==='notes',toc:f.toc||[],pages:f.pages.map((p,i)=>({n:i+1,label:'',ch:'',sec:'',text:p.text||''}))};
     SRC['book:'+f.id]=()=>memBytes['book:'+f.id]?new Uint8Array(memBytes['book:'+f.id].slice(0)):null;
-    if(f.kind==='questions') QS[f.id]={id:f.id,short,title,list:parseQuestions(f.pages)};
+    if(f.kind==='questions') QS[f.id]={id:f.id,short,title,list:parseQuestions(f.pages,{sol:f.qsol==null?qSolAuto(f):!!f.qsol})};
     if(f.kind==='notes') NOTES[f.id]={id:f.id,short,title,pages:f.pages.length,chunks:noteChunks(f.pages)};
   }
   SRC['deck:'+f.id]=()=>memBytes['deck:'+f.id]?new Uint8Array(memBytes['deck:'+f.id].slice(0)):null;
@@ -1291,7 +1293,7 @@ function statusFor(f){
   const n=f.pages.length;
   let s;
   if(f.kind==='questions'){ const L=QS[f.id]?QS[f.id].list:[];
-    s=L.length?`${L.length} question${L.length===1?'':'s'} found: ${L.filter(q=>q.opts.length).length} multiple choice, ${L.filter(q=>q.ans!=null||q.ansText).length} with answers`:'No questions recognized. Try treating it as a book.'; }
+    s=L.length?`${L.length} question${L.length===1?'':'s'} found: ${L.filter(q=>q.opts.length).length} multiple choice, ${L.filter(q=>q.ans!=null||q.ansText).length} with answers`+(L.some(q=>q.wrong!=null)?`, ${L.filter(q=>q.wrong!=null).length} with a wrong pick ruled out`:''):'No questions recognized. Try treating it as a book.'; }
   else if(f.kind==='notes'){ const c=NOTES[f.id]?NOTES[f.id].chunks.length:0; s=`${n} page${n===1?'':'s'}, ${c} passage${c===1?'':'s'} indexed`; }
   else { s=`${n} ${f.kind==='slides'?'slide':'page'}${n===1?'':'s'} indexed`;
     if(f.kind==='slides'&&f.emphV){ const e=f.pages.reduce((a,p)=>a+(p.emph?p.emph.length:0),0); if(e) s+=`, ${e} emphasized phrase${e===1?'':'s'}`; }
@@ -1305,7 +1307,7 @@ const openPdf=buf=>pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0)),isEva
 /* PDF.js starts a new text item wherever the font or color changes, even inside a word ("Over" in bold, then
    "fitting"). So items are joined by where they sit: nothing between two items that touch on the same line, a line
    break after an item that ends a line, a space otherwise. TEXTV versions this; older files are redone in the background. */
-const TEXTV=2;
+const TEXTV=3;
 function joinItems(items){
   let out='', prev=null;
   for(const it of items){
@@ -1315,13 +1317,73 @@ function joinItems(items){
   }
   return out;
 }
-function pageText(tc,vp){
-  const items=[];
+/* Some PDFs draw their text out of reading order: a quiz printed from a course site lists every question's
+   heading and choices first and the question texts after. When lines in one column of a portrait page run back
+   up the page, and the page isn't set in columns, the lines are put back in order from top to bottom.
+   marks: the picked choices from pageMarks; their lines get a leading "◉". */
+const OPTLINE=/^\s*(?:\(?[A-Ha-h]\)|[A-Ha-h][.)])\s/;
+function orderItems(items,marks,tall){
+  const L=[]; let cur=null, prev=null;
+  for(const it of items){
+    if(cur&&prev&&!prev.eol&&it.s.trim()&&prev.s.trim()&&Math.abs(it.y-prev.y)>0.9*Math.max(it.h,prev.h)){ cur.cut=true; cur=null; }   /* a jump with no line end marked */
+    if(!cur){ cur={its:[],y:it.y,h:it.h,x0:1e9,x1:-1e9,t:false}; L.push(cur); }
+    cur.its.push(it);
+    if(it.s.trim()){ if(!cur.t){ cur.y=it.y; cur.h=it.h; cur.t=true; } cur.x0=Math.min(cur.x0,it.x); cur.x1=Math.max(cur.x1,it.x+it.w); }
+    prev=it; if(it.eol) cur=null;
+  }
+  const T=L.filter(l=>l.t);
+  if(marks&&marks.length) T.forEach(l=>{ const f=l.its.find(it=>it.s.trim());
+    if(OPTLINE.test(f.s)&&marks.some(m=>Math.abs(m.y-(l.y+0.3*l.h))<0.8*l.h&&m.x<l.x0&&l.x0-m.x<28)) f.s='◉ '+f.s.replace(/^\s+/,''); });
+  let bad=0; for(let i=1;i<T.length;i++){ const a=T[i-1], b=T[i]; if(b.y>a.y+2.5*a.h&&b.x0<a.x1&&b.x1>a.x0) bad++; }
+  if(!bad||!tall) return items;   /* slides place their text boxes freely, so they're left as drawn */
+  let side=0; T.forEach((a,i)=>{ if(T.some((b,k)=>k!==i&&Math.abs(b.y-a.y)<0.5*a.h&&(b.x0>a.x1+20||b.x1<a.x0-20))) side++; });
+  if(side>T.length*0.25) return items;
+  T.sort((a,b)=>b.y-a.y);
+  const out=[]; let row=[];
+  const flush=()=>{ row.sort((a,b)=>a.x0-b.x0).forEach((l,k)=>{ l.its[l.its.length-1].eol=k===row.length-1; out.push(...l.its); }); row=[]; };
+  T.forEach(l=>{ if(row.length&&Math.abs(row[0].y-l.y)>=0.4*Math.max(row[0].h,l.h)) flush(); row.push(l); }); flush();
+  return out;
+}
+/* Which choice was picked, where a quiz printout shows that only as a drawing: each choice has a small radio
+   button or box in front of it, and the picked one is drawn differently (a dot inside, a fill). The page's
+   small round or square shapes are compared; the ones unlike the usual kind are the picked ones. */
+async function pageMarks(page,tc){
+  if(tc.items.filter(it=>it.str&&OPTLINE.test(it.str)).length<2) return [];
+  try{
+    const O=pdfjsLib.OPS, ops=await page.getOperatorList(), G=[], st=[];
+    const paint={[O.fill]:'f',[O.eoFill]:'f',[O.stroke]:'s',[O.closeStroke]:'s',[O.fillStroke]:'b',[O.eoFillStroke]:'b',[O.closeFillStroke]:'b',[O.closeEOFillStroke]:'b'};
+    const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+    let m=[1,0,0,1,0,0], fc='', sc='', box=null;
+    for(let i=0;i<ops.fnArray.length;i++){ const fn=ops.fnArray[i], a=ops.argsArray[i];
+      if(fn===O.save) st.push([m,fc,sc]); else if(fn===O.restore){ if(st.length) [m,fc,sc]=st.pop(); }
+      else if(fn===O.transform) m=mul(m,a);
+      else if(fn===O.setFillRGBColor) fc=[].slice.call(a,0,3).join(','); else if(fn===O.setStrokeRGBColor) sc=[].slice.call(a,0,3).join(',');
+      else if(fn===O.constructPath){ box=null; const c=a&&a[1]; if(!c||!a[0]) continue; let k=0, x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; const pt=(x,y)=>{ x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); };
+        for(const op of a[0]){ if(op===O.rectangle){ pt(c[k],c[k+1]); pt(c[k]+c[k+2],c[k+1]+c[k+3]); k+=4; } else{ const n=op===O.curveTo?3:(op===O.curveTo2||op===O.curveTo3)?2:(op===O.moveTo||op===O.lineTo)?1:0; for(let q=0;q<n;q++,k+=2) pt(c[k],c[k+1]); } }
+        if(x1>=x0) box=[x0,x1,y0,y1]; }
+      else if(paint[fn]&&box){ const xs=[], ys=[];
+        [[box[0],box[2]],[box[1],box[2]],[box[0],box[3]],[box[1],box[3]]].forEach(([x,y])=>{ xs.push(m[0]*x+m[2]*y+m[4]); ys.push(m[1]*x+m[3]*y+m[5]); });
+        const w=Math.max(...xs)-Math.min(...xs), h=Math.max(...ys)-Math.min(...ys), cx=(Math.max(...xs)+Math.min(...xs))/2, cy=(Math.max(...ys)+Math.min(...ys))/2;
+        if(w>=2.5&&w<=16&&h>=2.5&&h<=16&&Math.abs(w-h)<=2){ let g=G.find(q=>Math.abs(q.x-cx)<2.5&&Math.abs(q.y-cy)<2.5); if(!g){ g={x:cx,y:cy,p:[]}; G.push(g); }
+          g.p.push(paint[fn]+(paint[fn]==='s'?sc:fc)+':'+Math.round(w)); }
+        box=null; }
+    }
+    try{ page.cleanup(); }catch(e){}
+    if(G.length<3) return [];
+    const by={}; G.forEach(g=>{ g.sig=g.p.sort().join('|'); by[g.sig]=(by[g.sig]||0)+1; });
+    const usual=Object.keys(by).sort((a,b)=>by[b]-by[a])[0];
+    if(by[usual]<G.length*0.5) return [];
+    return G.filter(g=>g.sig!==usual).map(g=>({x:g.x,y:g.y}));
+  }catch(e){ return []; }
+}
+function pageText(tc,vp,marks){
+  let items=[];
   tc.items.forEach(it=>{ if('str' in it) items.push({s:it.str,h:Math.hypot(it.transform[2],it.transform[3]),y:it.transform[5],x:it.transform[4],w:it.width||0,eol:!!it.hasEOL}); });
-  const text=joinItems(items);
   let title='';
   const top=items.filter(o=>o.s.trim()&&o.y>vp.height*0.62);
   if(top.length){ const mx=Math.max(...top.map(o=>o.h)); title=joinItems(top.filter(o=>o.h>=mx-0.6).sort((a,b)=>b.y-a.y||a.x-b.x).map(o=>({...o,eol:false}))).replace(/\s+/g,' ').trim(); }
+  try{ items=orderItems(items,marks,vp.height>vp.width); }catch(e){}
+  const text=joinItems(items);
   if(!title){ title=(text.split('\n').find(l=>l.trim())||'').trim(); }
   return {text:text.replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').trim(),title:title.slice(0,120)};
 }
@@ -1332,7 +1394,7 @@ async function extractPdf(f,buf){
   f.toc=toc; f.pages=[]; const st={on:true,ms:0,n:0};
   for(let i=1;i<=pdf.numPages;i++){
     const page=await pdf.getPage(i); const vp=page.getViewport({scale:1}); const tc=await page.getTextContent();
-    const pg=pageText(tc,vp);
+    const pg=pageText(tc,vp,await pageMarks(page,tc));
     if(wide) pg.emph=await pageEmphasis(page,tc,vp);   // landscape = probably slides
     const fx=await pageFx(page,tc,vp,st); if(fx.length) pg.fx=fx;
     try{ page.cleanup(); }catch(e){}
@@ -1352,7 +1414,7 @@ const NOTESNAME=/notes?\b|cheat|crib|formula\s*sheet|equation\s*sheet|reference\
 const ASKS=/^(?:which|what|who|whom|whose|when|where|why|how|is|are|does|do|can|calculate|compute|find|determine|explain|describe|define|list|state|show|derive|prove|evaluate|estimate|identify|compare|sketch|draw|solve|write|give|select|choose|true\s+or\s+false)\b/i;
 function guessKind(f,wide){
   if(NOTESNAME.test(f.name.replace(/[_-]+/g,' '))&&(!wide||f.pages.length<=3)) return 'notes';   /* "Lecture 3 notes" slides stay slides */
-  const L=parseQuestions(f.pages), marked=L.filter(q=>q.opts.length||q.ans!=null||q.ansText).length;
+  const L=parseQuestions(f.pages,{sol:qSolAuto(f)}), marked=L.filter(q=>q.opts.length||q.ans!=null||q.ansText).length;
   const asks=L.filter(q=>q.ans!=null||q.ansText||/\?\s*$/.test(q.stem)||/_{3,}/.test(q.stem)||ASKS.test(q.stem)).length;
   const named=/quiz|exam|practice|question|problem|review|sample|midterm|final|homework|\bhw\b|worksheet/i.test(f.name);
   if(L.length>=3&&(marked>=L.length*0.5||named)&&asks>=L.length*(named?0.3:0.6)&&L.length>=f.pages.length*(named?0.3:0.8)) return 'questions';
@@ -1619,7 +1681,7 @@ async function refreshFile(f){
   try{
     const pdf=await openPdf(memBytes['deck:'+f.id]), st={on:true,ms:0,n:0};
     for(let i=1;i<=Math.min(pdf.numPages,f.pages.length);i++){ const page=await pdf.getPage(i), tc=await page.getTextContent(), vp=page.getViewport({scale:1});
-      if(needText) Object.assign(f.pages[i-1],pageText(tc,vp));
+      if(needText) Object.assign(f.pages[i-1],pageText(tc,vp,await pageMarks(page,tc)));
       if(needEmph) f.pages[i-1].emph=await pageEmphasis(page,tc,vp);
       if(needFx){ const fx=await pageFx(page,tc,vp,st); if(fx.length) f.pages[i-1].fx=fx; else delete f.pages[i-1].fx; }
       try{ page.cleanup(); }catch(e){} }
@@ -1672,16 +1734,26 @@ function renderNotes(){
    options in a different style from the questions, and checkbox bullets; answers ("Answer: B", "Ans - c",
    "Correct answer is (d)", "Solution: ...", a starred option), and answer keys ("1. B  2. D", one or many
    per line, after a heading such as "Answer key" or in a run of three or more lines). */
-const QN=/^(?:(question|problem|prob\.?|q)\s*[#.]?\s*(\d{1,3})\s*[.):\-–]?|\((\d{1,3})\)|(\d{1,3})\s*([.):\]]))(?:\s+|$)(.*)$/i;
-const qStyleOf=m=>m[1]?'q':m[3]?'p':m[5];
-const qNumOf=m=>+(m[2]||m[3]||m[4]);
+const QN=/^(?:(question|problem|prob\.?|q)\s*[#.]?\s*(\d{1,3})\s*[.):\-–]?|\((\d{1,3})\)|(\d{1,3})\s*([.):\]])|(\d{1,2}\.\d{1,3})\s*[—–\-:)])(?:\s+|$)(.*)$/i;
+const qStyleOf=m=>m[1]?'q':m[3]?'p':m[6]?'d':m[5];   /* 'd': problems numbered by chapter, "7.77 —" */
+const qNumOf=m=>m[6]?+m[6].split('.')[1]:+(m[2]||m[3]||m[4]);
 const OPT=/^(\*\s*)?(?:\(([A-Ha-h])\)|([A-Ha-h])\s*([.)\]:]))(?:\s+|$)(.*)$/;
-const ANS=/^(?:correct\s+(?:answer|option|choice)|answer|ans\.?|solution|sol\.?)\s*(?:is\b|[:\-–=])\s*(.*)$/i;
+const ANS=/^[\[(]?\s*(?:(?:the\s+)?(?:correct|right)\s+(?:answer|option|choice)s?|answers?|ans\.?|solution|sol\.?|correct)\s*(?:is\b|[:\-–=])\s*(.*)$/i;
 const ANS2=/^(?:correct\s+(?:answer|option|choice)|answer|ans)\s+(?:is\s+)?(\(?[A-Ha-h]\)?)(?=$|[\s.):,])(.*)$/i;
+const MIDANS=/\s[\[(]?(?:correct\s+answer|answer|ans\.?)\s*(?:is\b|[:\-–=])\s*\(?[A-Ha-h]\)?[\])]?\s*\.?$/i;   /* "... D) 7  Answer: B" */
+const EXPL=/^(?:explanation|rationale|reasoning|reason|feedback)\s*[:\-–]\s*\S/i;
 const QAQ=/^(?:Q|Question)\s*(\d{1,3})?\s*[:\-–]\s*(.*)$/i, QAA=/^(?:A|Ans)\s*(\d{1,3})?\s*[:\-–]\s*(.*)$/i;
 const KEYHEAD=/^(answer\s*key|answer\s*sheet|answers|key|solutions?)\s*[:\-–]?\s*(.*)$/i;
 const KEYLINE=/^(?:\s*\(?\d{1,3}\)?\s*[.):\-–=]?\s*\(?[A-Ha-h]\)?(?:\s*[,;.]|\s+|$))+$/;
 const KEYPAIR=/\(?(\d{1,3})\)?\s*[.):\-–=]?\s*\(?([A-Ha-h])\)?(?![A-Za-z])/g;
+/* a graded quiz printout: "Correct!" / "Correct Answer" / "You Answered" beside a choice, "Correct answer" or
+   "Wrong answer" over a question, and its score ("0 / 1 pts") */
+const CVLBL=/^(correct!|correct answers?|you answered|wrong answer|incorrect answer|incorrect!?|unanswered)(?:\s+(.*))?$/i;
+const CVPTS=/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*(?:pts?|points?)\.?$/i;
+/* a file of answers or worked solutions, by its name or its first lines */
+const SOLNAME=/answer\s*key|answers\b|solutions?\b|\bsoln\b|worked\s+(?:examples?|problems?|answers?)|\bkey\b/i, SOLHEAD=/answer\s*key|\b(?:worked\s+)?solutions\b|\banswers\b/i;
+const PARTV=/^(?:calculate|compute|find|determine|explain|describe|define|list|state|show|derive|prove|evaluate|estimate|identify|compare|sketch|draw|solve|write|give|plot|repeat|what|how|why)\b/i;
+const qSolAuto=f=>SOLNAME.test(String(f.name||'').replace(/\.pdf$/i,'').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]+/g,' '))||String((f.pages[0]||{}).text||'').split('\n').slice(0,4).some(l=>l.length<=70&&l.split(' ').length<=9&&!/[.?]$/.test(l)&&SOLHEAD.test(l));
 const optMarker=L=>new RegExp('\\s(?:\\('+L+'\\)|'+L+'[.)\\]])\\s');
 function splitInline(t,code){ const out=[]; let rest=t;
   for(;;){ const m=optMarker(String.fromCharCode(++code)).exec(' '+rest); if(!m) break; out.push(rest.slice(0,Math.max(0,m.index-1))); rest=rest.slice(m.index-1+m[0].length); }
@@ -1689,50 +1761,87 @@ function splitInline(t,code){ const out=[]; let rest=t;
 function stemInline(t){ const m=/(^|\s)(?:\(([Aa])\)|([Aa])[.)\]])\s/.exec(t); if(!m) return null; const L=m[2]||m[3], after=t.slice(m.index+m[0].length);
   if(!optMarker(String.fromCharCode(L.charCodeAt(0)+1)).test(' '+after)) return null;
   return {stem:t.slice(0,m.index).trim(),L,opts:splitInline(after,L.charCodeAt(0))}; }
-function parseQuestions(pages){
+/* opt.sol: each question is followed by its answer or worked solution (an answer key, a solutions file), so its
+   first line is the question and the rest the answer. Without it only marked answers count. */
+function parseQuestions(pages,opt){
+  const solMode=!!(opt&&opt.sol);
   const lines=[], isPn=s=>/^(page\s*)?\d{1,3}(\s*(of|\/)\s*\d{1,3})?$/i.test(s);
-  pages.forEach((p,pi)=>{ const ls=String(p.text||'').split('\n').map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
+  pages.forEach((p,pi)=>{ const ls=String(p.text||'').split('\n').map(s=>s.replace(/[\uE000-\uF8FF]/g,'').replace(/\s+/g,' ').trim()).filter(Boolean);   /* icon-font glyphs out */
     if(ls.length&&isPn(ls[ls.length-1])) ls.pop(); if(ls.length&&isPn(ls[0])) ls.shift();   /* page numbers */
-    ls.forEach(s=>lines.push({s,pg:pi+1})); });
+    ls.forEach(s=>{ const m=MIDANS.exec(s);
+      if(m&&m.index>0){ lines.push({s:s.slice(0,m.index).trim(),pg:pi+1}); lines.push({s:s.slice(m.index).trim(),pg:pi+1}); } else lines.push({s,pg:pi+1}); }); });
   /* answer keys */
-  const isKey=lines.map(()=>false), key=[];
+  const isKey=lines.map(()=>false), key=[], heads=[];
   const takePairs=s=>{ for(const m of s.matchAll(KEYPAIR)) key.push([+m[1],m[2]]); };
   for(let i=0;i<lines.length;i++){ const s=lines[i].s;
     const h=KEYHEAD.exec(s);
-    if(h&&(!h[2]||KEYLINE.test(h[2]))){ isKey[i]=true; if(h[2]) takePairs(h[2]); let j=i+1; while(j<lines.length&&KEYLINE.test(lines[j].s)){ isKey[j]=true; takePairs(lines[j].s); j++; } i=j-1; continue; }
+    if(h&&(!h[2]||KEYLINE.test(h[2]))){ let j=i+1; while(j<lines.length&&KEYLINE.test(lines[j].s)) j++;
+      if(!h[2]&&j===i+1){ heads.push(i); continue; }   /* a heading with no letter key under it: looked at below */
+      isKey[i]=true; if(h[2]) takePairs(h[2]); for(let k=i+1;k<j;k++){ isKey[k]=true; takePairs(lines[k].s); } i=j-1; continue; }
     if(KEYLINE.test(s)){ let j=i; while(j<lines.length&&KEYLINE.test(lines[j].s)) j++;
       if(j-i>=3||[...s.matchAll(KEYPAIR)].length>=3){ for(let k=i;k<j;k++){ isKey[k]=true; takePairs(lines[k].s); } i=j-1; } }
   }
   /* which numbering style marks questions: the one with the longest 1, 2, 3, ... run (options restart at 1 every question) */
   const nums={}; lines.forEach((l,i)=>{ if(isKey[i]) return; const m=QN.exec(l.s); if(m) (nums[qStyleOf(m)]=nums[qStyleOf(m)]||[]).push(qNumOf(m)); });
   let qStyle=null, best=0;
-  for(const st in nums){ let last=0, run=0, longest=0; for(const n of nums[st]){ if(n===last+1) run++; else if(n===1) run=1; else continue; last=n; if(run>longest) longest=run; }
+  for(const st in nums){ let last=0, run=0, longest=0; for(const n of nums[st]){ if(run&&(n===last+1||(st==='d'&&n>last))) run++; else if(n===1||st==='d') run=1; else continue; last=n; if(run>longest) longest=run; }
+    if(st==='d'){ if(longest<3) continue; longest+=1000; }
     if(longest>best||(longest===best&&st==='q')){ best=longest; qStyle=st; } }
   if(best<2) qStyle=null;   /* a lone "1." is a heading, not a question list */
+  const isQ=i=>{ const m=QN.exec(lines[i].s); return m&&qStyleOf(m)===qStyle?qNumOf(m):0; };
+  /* numbered instructions before the questions ("Instructions: 1. ... 5. ..." and then 1. again) aren't questions */
+  const skip=lines.map(()=>false);
+  if(qStyle) lines.forEach((l,i)=>{ if(!/^(?:instructions?|directions?|guidelines|rules)\s*:?$/i.test(l.s)) return; let seen=false;
+    for(let j=i+1;j<Math.min(lines.length,i+60);j++){ if(isQ(j)===1){ if(seen){ for(let k=i;k<j;k++) skip[k]=true; return; } seen=true; } } });
+  /* "Answers" or "Solutions" at the end, with the questions' numbers starting over: each item answers a question above */
+  let secAt=-1;
+  for(const i of heads){ let before=false; for(let k=0;k<i&&!before;k++) if(!skip[k]&&isQ(k)) before=true;
+    if(qStyle&&before&&[i+1,i+2].some(j=>j<lines.length&&isQ(j))){ secAt=i; break; } }
   const qaMode=lines.filter(l=>QAQ.test(l.s)).length>=2&&lines.some(l=>/^(A|Ans)\s*\d{0,3}\s*[:\-–]/i.test(l.s));
-  const qs=[]; let cur=null;
-  const start=(n,text,pg)=>{ cur={n:n||(qs.length?qs[qs.length-1].n+1:1),stem:'',opts:[],optCase:null,optNum:false,ansL:null,ansText:'',inAns:false,pg}; qs.push(cur); addStem(text||''); };
-  const addOpt=t=>{ cur.opts.push(String(t).trim()); };   /* correct-answer marks (*, ✓) are read at the end, after wrapped lines are joined */
+  const qs=[]; let cur=null, tgt=null, secQs=null, pendOpt=null, pendRes=null, pendAt=-2;
+  const start=(n,text,pg,lab,res)=>{ cur={n:n||(qs.length?qs[qs.length-1].n+1:1),lab:lab||'',stem:'',sl:[],opts:[],optCase:null,optNum:false,ansL:null,ansText:'',inAns:false,res:res||null,pg}; qs.push(cur); addStem(text||''); };
+  const addOpt=t=>{ cur.opts.push(String(t).trim()); };   /* marks (*, ✓, ◉) are read at the end, after wrapped lines are joined */
   const addStem=t=>{ if(!t) return; const si=!cur.opts.length&&stemInline(t);
-    if(si){ cur.stem=(cur.stem+' '+si.stem).trim(); cur.optCase=si.L; si.opts.forEach(addOpt); } else cur.stem=(cur.stem+' '+t).trim(); };
+    if(si){ cur.stem=(cur.stem+' '+si.stem).trim(); cur.sl.push(si.stem); cur.optCase=si.L; si.opts.forEach(addOpt); } else{ cur.stem=(cur.stem+' '+t).trim(); cur.sl.push(t); } };
   const setAns=t=>{ cur.ansText=String(t||'').trim(); cur.inAns=true; const m=/^\(?([A-Ha-h])\)?(?=$|[\s.):,;])/.exec(cur.ansText); if(m) cur.ansL=m[1]; };
   for(let i=0;i<lines.length;i++){
-    if(isKey[i]) continue; const {s,pg}=lines[i];
-    if(qaMode){ const m=QAQ.exec(s); if(m){ start(m[1]?+m[1]:0,m[2],pg); continue; } }
+    if(isKey[i]||skip[i]) continue; let s=lines[i].s; const pg=lines[i].pg;
+    if(secAt>=0&&i>=secAt){
+      if(i===secAt){ secQs=qs.slice(); cur=null; continue; }
+      const qm=QN.exec(s), n=qm&&qStyleOf(qm)===qStyle?qNumOf(qm):0;
+      if(n){ tgt=null; for(let k=secQs.length-1;k>=0;k--) if(secQs[k].n===n&&!secQs[k].sec){ tgt=secQs[k]; break; }
+        if(tgt){ tgt.sec=true; const t=qm[7]||'', m=/^\(?([A-Ha-h])\)?\s*(?:$|[.):,;–\-]\s*(.*)$)/.exec(t);
+          if(m&&tgt.opts.length&&tgt.ansL==null){ tgt.ansL=m[1]; tgt.ansText=(m[2]||'').trim(); } else if(!tgt.ansText) tgt.ansText=t; else tgt=null; }
+        continue; }
+      if(tgt) tgt.ansText=(tgt.ansText+' '+s).trim();
+      continue; }
+    const res0=pendAt===i-1?pendRes:null; let flag=pendAt===i-1?pendOpt:null;
+    const pts=CVPTS.exec(s);
+    if(pts){ const r=+pts[2]>0&&+pts[1]>=+pts[2]?'right':+pts[1]<+pts[2]?'wrong':null;
+      if(cur&&!cur.stem&&!cur.opts.length){ if(r) cur.res=r; } else{ pendRes=r; pendOpt=null; pendAt=i; } continue; }
+    const lb=!ANS.test(s)&&!ANS2.test(s)&&CVLBL.exec(s);
+    if(lb&&(!lb[2]||OPT.test(lb[2].replace(/^◉\s*/,'')))){ const w=lb[1].toLowerCase(), f=/^correct/.test(w)?'right':/^you/.test(w)?'pick':null;
+      if(!lb[2]){ pendOpt=f; pendRes=/^correct/.test(w)?'right':/^(wrong|incorrect)/.test(w)?'wrong':null; pendAt=i; continue; }
+      flag=f; s=lb[2]; }
+    if(/^◉\s*/.test(s)){ s=s.replace(/^◉\s*/,''); if(!flag) flag='pick'; }
+    if(qaMode){ const m=QAQ.exec(s); if(m){ start(m[1]?+m[1]:0,m[2],pg,'',res0); continue; } }
     const qm=QN.exec(s);
     if(qm&&qStyleOf(qm)===qStyle){ const n=qNumOf(qm);
-      if(!cur||(n>cur.n&&n<=cur.n+3)||(n===1&&cur.n>1)){ start(n,qm[6],pg); continue; } }
-    if(!qStyle&&!qaMode&&/\?\s*$/.test(s)&&(!cur||cur.opts.length||cur.inAns)){ start(0,s,pg); continue; }
+      if(!cur||(n>cur.n&&(n<=cur.n+3||qStyle==='d'))||(n===1&&cur.n>1)){ start(n,qm[7],pg,qm[6],res0); continue; } }
+    if(!qStyle&&!qaMode&&/\?\s*$/.test(s)&&(!cur||cur.opts.length||cur.inAns)){ start(0,s,pg,'',res0); continue; }
     if(!cur) continue;   /* title, instructions */
+    if(heads.includes(i)){ setAns(''); continue; }   /* "Solution" on a line of its own under a question */
     if(qaMode){ const m=QAA.exec(s); if(m){ setAns(m[2]); continue; } }
     const am=ANS.exec(s), am2=!am&&ANS2.exec(s);
-    if(am||am2){ setAns(am?am[1]:am2[1].replace(/[()]/g,'')+(am2[2]||'')); continue; }
+    if(am||am2){ let a=am?am[1]:am2[1].replace(/[()]/g,'')+(am2[2]||''); if(/^[\[(]/.test(s)) a=a.replace(/\s*[\])]\s*$/,''); setAns(a); continue; }
+    if(EXPL.test(s)){ cur.ansText=(cur.ansText+' '+s).trim(); cur.inAns=true; continue; }
     if(cur.inAns){ cur.ansText=(cur.ansText+' '+s).trim(); continue; }
     const om=OPT.exec(s);
     if(om&&!cur.optNum){ const L=om[2]||om[3];
       const want=cur.optCase===null?(/[Aa]/.test(L)?L:null):String.fromCharCode(cur.optCase.charCodeAt(0)+cur.opts.length);
-      if(L===want){ if(cur.optCase===null) cur.optCase=L; splitInline(om[5],L.charCodeAt(0)).forEach((t,k)=>addOpt(k===0&&om[1]?'*'+t:t)); continue; } }
-    if(qm&&qStyleOf(qm)!==qStyle&&(cur.optNum||!cur.opts.length)&&qNumOf(qm)===cur.opts.length+1){ cur.optNum=true; addOpt(qm[6]); continue; }
+      if(L===want){ if(cur.optCase===null) cur.optCase=L; const pre=om[1]||flag==='right'?'*':flag==='pick'?'◉':'';
+        splitInline(om[5],L.charCodeAt(0)).forEach((t,k)=>addOpt(k===0?pre+t:t)); continue; } }
+    if(!solMode&&qm&&qStyleOf(qm)!==qStyle&&(cur.optNum||!cur.opts.length)&&qNumOf(qm)===cur.opts.length+1){ cur.optNum=true; addOpt(qm[7]); continue; }
     const bm=/^[○◯□☐●◦❍⬜]\s*(.+)$/.exec(s); if(bm){ addOpt(bm[1]); continue; }
     if(!cur.opts.length){ addStem(s); continue; }
     /* a wrapped line continues the last option, and may hold the next ones ("pole* D) empty") */
@@ -1742,23 +1851,34 @@ function parseQuestions(pages){
   key.forEach(([n,L])=>{ const q=qs.find(x=>x.n===n&&x.ansL==null&&!x.keyed); if(q){ q.ansL=L; q.keyed=true; } });
   return qs.filter(q=>q.stem||q.opts.length).map(q=>{
     const letters=q.optNum?'1':(q.optCase&&q.optCase===q.optCase.toLowerCase()?'a':'A');
-    let ans=null, mark=-1;
-    const opts=q.opts.map((o,i)=>{ o=o.trim(); const m=/^\*\s*/.test(o)||/\s*(\*|\(correct\)|✓|✔)$/i.test(o);
+    /* lettered parts that are tasks of their own ("a. Determine ...") belong to the question; they aren't choices */
+    if(q.opts.length>=2&&!q.optNum&&q.ansL==null&&!q.opts.some(o=>/^[*◉]/.test(o))&&q.opts.filter(o=>PARTV.test(o)||/\?\s*$/.test(o)).length>=q.opts.length*0.6){
+      const c=q.optCase.charCodeAt(0); q.stem=(q.stem+' '+q.opts.map((o,i)=>'('+String.fromCharCode(c+i)+') '+o.trim()).join(' ')).trim(); q.opts=[]; }
+    let ans=null, mark=-1, pick=-1;
+    const opts=q.opts.map((o,i)=>{ o=o.trim(); if(/^◉/.test(o)){ if(pick<0) pick=i; o=o.replace(/^◉\s*/,''); }
+      const m=/^\*\s*/.test(o)||/\s*(\*|\(correct\)|✓|✔)$/i.test(o);
       if(m){ if(mark<0) mark=i; o=o.replace(/^\*\s*/,'').replace(/\s*(\*|\(correct\)|✓|✔)$/i,''); } return o; });
     q.opts=opts;
     if(mark>=0) ans=mark;
     else if(q.ansL&&q.opts.length&&!q.optNum){ const i=q.ansL.toUpperCase().charCodeAt(0)-65; if(i<q.opts.length) ans=i; }
     else if(q.optNum&&q.ansText){ const m=/^\(?(\d)\)?(?=$|[\s.):,])/.exec(q.ansText); if(m&&+m[1]>=1&&+m[1]<=q.opts.length) ans=+m[1]-1; }
-    let ansText=q.ansText; if(ans!=null) ansText=ansText.replace(/^\(?[A-Ha-h1-9]\)?[.):,]?\s*/,'');   /* the letter is shown with the option */
+    /* the choice picked in a printout is the answer if it was graded right, ruled out if graded wrong, and
+       otherwise shown as what the file has marked */
+    let wrong=null, marked=false;
+    if(ans==null&&pick>=0){ if(q.res==='wrong') wrong=pick; else{ ans=pick; marked=q.res!=='right'; } }
+    let ansText=q.ansText, stem=q.stem; if(ans!=null) ansText=ansText.replace(/^\(?[A-Ha-h1-9]\)?[.):,]?\s*/,'');   /* the letter is shown with the option */
     if(ans!=null&&q.opts[ans]&&ansText.toLowerCase()===q.opts[ans].toLowerCase()) ansText='';
-    return {n:q.n,stem:q.stem,opts:q.opts,letters,ans,ansText:ansText.trim(),pg:q.pg};
+    if(solMode&&!q.opts.length&&!ansText&&q.sl.length>1){ let k=1; while(k<q.sl.length-1&&/^given\b/i.test(q.sl[k])) k++; stem=q.sl.slice(0,k).join(' '); ansText=q.sl.slice(k).join('\n'); }
+    return {n:q.n,lab:q.lab,stem,opts:q.opts,letters,ans,ansText:ansText.trim(),pg:q.pg,wrong,marked};
   });
 }
+const qHas=q=>q.ans!=null||!!q.ansText||q.wrong!=null;
+const qNo=q=>q.lab||q.n;
 const optLabel=(q,i)=>q.letters==='1'?String(i+1):String.fromCharCode((q.letters==='a'?97:65)+i);
 const qText=q=>(q.stem+' '+q.opts.join(' ')).trim();
-function optsHTML(q,terms,reveal){ if(!q.opts.length) return ''; return `<ol class="opts" type="${q.letters}">${q.opts.map((o,i)=>`<li${reveal&&q.ans===i?' class="ok"':''}>${highlight(o,terms)}</li>`).join('')}</ol>`; }
-function ansHTML(q){ if(q.ans==null&&!q.ansText) return '';
-  return `<div class="ans"><b>Answer:</b> ${q.ans!=null?`${esc(optLabel(q,q.ans))}. ${esc(q.opts[q.ans])}`:''}${q.ansText?`${q.ans!=null?'<br>':''}${esc(q.ansText)}`:''}</div>`; }
+function optsHTML(q,terms,reveal){ if(!q.opts.length) return ''; return `<ol class="opts" type="${q.letters}">${q.opts.map((o,i)=>`<li${reveal&&q.ans===i?' class="ok"':reveal&&q.wrong===i?' class="no"':''}>${highlight(o,terms)}</li>`).join('')}</ol>`; }
+function ansHTML(q){ if(!qHas(q)) return '';
+  return `<div class="ans">${q.ans!=null?`<b>${q.marked?'Marked in the file':'Answer'}:</b> ${esc(optLabel(q,q.ans))}. ${esc(q.opts[q.ans])}`:q.ansText?'<b>Answer:</b> ':''}${q.ansText?`${q.ans!=null?'\n':''}${esc(q.ansText)}`:''}${q.wrong!=null?`<b>Not ${esc(optLabel(q,q.wrong))}.</b> That choice was picked in the file and graded wrong.`:''}</div>`; }
 /* the slides, pages and notes that best match a question (the questions themselves left out) */
 function relatedHTML(q){
   const r=search(qText(q),'',{skip:'question'}).res.slice(0,3);
@@ -1772,8 +1892,8 @@ function relatedHTML(q){
     return t.slide?`<button class="ref" type="button" data-slide="${esc(t.slide)}">${esc(label)}</button>`:`<button class="ref book" type="button" data-book="${esc(t.book)}" data-page="${t.page}">${esc(label)}</button>`; }).join('');
 }
 let revealAll=!!CBSET.S.showAnswers; const revealed=new Set();
-function qCard(sid,i){ const S=QS[sid], q=S.list[i], show=revealAll||revealed.has(sid+':'+i), has=q.ans!=null||!!q.ansText;
-  return `<div class="qcard" data-qs="${esc(sid)}" data-qi="${i}"><p class="stem"><span class="qn">${q.n}.</span>${esc(q.stem)}</p>${optsHTML(q,[],show)}${show?ansHTML(q):''}
+function qCard(sid,i){ const S=QS[sid], q=S.list[i], show=revealAll||revealed.has(sid+':'+i), has=qHas(q);
+  return `<div class="qcard" data-qs="${esc(sid)}" data-qi="${i}"><p class="stem"><span class="qn">${esc(qNo(q))}.</span>${esc(q.stem)}</p>${optsHTML(q,[],show)}${show?ansHTML(q):''}
    <div class="qbtns">${has?`<button class="btn" type="button" data-reveal>${show?'Hide answer':'Show answer'}</button>`:'<span class="meta">No answer given in the file</span>'}<button class="btn" type="button" data-find>Search with this question</button>${bookChip({book:sid,pdf:q.pg,label:''})}</div>
    <div class="rel" data-rel><span class="meta">Best matches:</span> <span class="refs-in">…</span></div></div>`; }
 const relObs=('IntersectionObserver' in window)?new IntersectionObserver(es=>{es.forEach(en=>{ if(en.isIntersecting){ relObs.unobserve(en.target); fillRel(en.target); } });},{rootMargin:'400px'}):null;
@@ -1784,7 +1904,7 @@ function renderQs(){
   if(!sets.length){ el.innerHTML='<h2>Practice questions</h2><div class="empty">No question sets here yet. Add a practice exam or a list of questions (PDF) on the Add files tab.</div>'; return; }
   el.innerHTML=`<h2>Practice questions</h2><p class="lead">Questions from your question sets. Under each one are the slides and book pages that match it best, so you can see where its answer lives.</p>
    <div class="decks"><button class="chip" type="button" id="qreveal" aria-pressed="${revealAll}">Show all answers</button></div>`+
-   sets.map(S=>`<h3 class="grp">${esc(S.title)} <span class="meta" style="font-weight:400">${S.list.length} question${S.list.length===1?'':'s'}</span></h3>`+(S.list.length?S.list.map((q,i)=>qCard(S.id,i)).join(''):'<div class="empty">No questions recognized in this file. Try treating it as a book on the Add files tab.</div>')).join('');
+   sets.map(S=>`<h3 class="grp">${esc(S.title)} <span class="meta" style="font-weight:400">${S.list.length} question${S.list.length===1?'':'s'}${S.list.length?', '+(S.list.filter(qHas).length||'none')+' with an answer in the file':''}</span></h3>`+(S.list.length?S.list.map((q,i)=>qCard(S.id,i)).join(''):'<div class="empty">No questions recognized in this file. Try treating it as a book on the Add files tab.</div>')).join('');
   watchRel(el);
 }
 $('#v-qs').addEventListener('click',e=>{
@@ -1827,12 +1947,14 @@ function renderFiles(){
   const el=$('#flist'); if(!el) return;
   renderClassEdit();
   el.innerHTML=(FILES.length?'':'<p class="meta">No files here yet.</p>')+FILES.map(f=>`<div class="frow" data-f="${f.id}">
-    <div><div class="nm">${esc(f.name)}</div><div class="st">${esc(f.status||'')}</div>${f.progress<1&&!f.failed?'<div class="prog"><i></i></div>':''}</div>
+    <div><div class="nm">${esc(f.name)}</div><div class="st">${esc(f.status||'')}</div>${f.progress<1&&!f.failed?'<div class="prog"><i></i></div>':''}${f.kind==='questions'&&f.pages.length&&!f.failed?`<label class="qsol"><input type="checkbox" data-qsol="${f.id}"${(f.qsol==null?qSolAuto(f):f.qsol)?' checked':''}> Each question is followed by its answer or solution</label>`:''}</div>
     ${f.pages.length&&!f.failed?`<select data-kind="${f.id}" aria-label="Treat as">${KINDS.map(([v,l])=>`<option value="${v}"${f.kind===v?' selected':''}>${l}</option>`).join('')}</select>`:'<span></span>'}
     ${f.seed?'<span></span>':`<button class="btn" type="button" data-rm="${f.id}">Remove</button>`}</div>`).join('')+(FILES.length&&!storageOK?'<p class="meta">This browser won\'t let the page store files, so added files last until you close it.</p>':'');
   FILES.forEach(drawProgress);
 }
-$('#flist').addEventListener('change',e=>{ const s=e.target.closest('[data-kind]'); if(!s) return; const f=FILES.find(x=>x.id===s.dataset.kind); if(!f) return;
+$('#flist').addEventListener('change',e=>{ const c=e.target.closest('[data-qsol]');
+  if(c){ const f=FILES.find(x=>x.id===c.dataset.qsol); if(!f) return; unregisterFile(f); f.qsol=c.checked; registerFile(f); f.status=statusFor(f); if(!f.seed) saveRec(f).catch(()=>{}); afterFilesChanged(); return; }
+  const s=e.target.closest('[data-kind]'); if(!s) return; const f=FILES.find(x=>x.id===s.dataset.kind); if(!f) return;
   unregisterFile(f); f.kind=s.value; registerFile(f); f.status=statusFor(f); if(!f.seed) saveRec(f).catch(()=>{}); afterFilesChanged(); refreshFile(f); });
 $('#flist').addEventListener('click',async e=>{ const b=e.target.closest('[data-rm]'); if(!b) return; const i=FILES.findIndex(x=>x.id===b.dataset.rm); if(i<0) return; const f=FILES[i];
   unregisterFile(f); FILES.splice(i,1); dropBytes(f); REC.delete(f.id);
@@ -1930,7 +2052,7 @@ async function downloadOffline(){
       if(f.kind==='db'){ const st=memBytes['db:'+f.id]; if(!st) continue; const books={}; for(const b in st.books) books[b]=await bufToB64(st.books[b]);
         files.push({id:f.id,name:f.name,kind:'db',pages:[],db:f.db,imgs:st.imgs,books}); continue; }
       if(!memBytes['deck:'+f.id]) continue;
-      files.push({id:f.id,name:f.name,kind:f.kind,pages:f.pages,toc:f.toc||[],emphV:f.emphV,textV:f.textV,fxV:f.fxV,b64:await bufToB64(memBytes['deck:'+f.id])}); }
+      files.push({id:f.id,name:f.name,kind:f.kind,pages:f.pages,toc:f.toc||[],emphV:f.emphV,textV:f.textV,fxV:f.fxV,qsol:f.qsol,b64:await bufToB64(memBytes['deck:'+f.id])}); }
     const seed=files.length?'<script type="application/json" id="seedfiles">'+JSON.stringify({v:1,cls:{id:c.id,name:c.name},files}).replace(/</g,'\\u003c')+'<\/script>\n':'';
     const name=(files.length?c.name.replace(/[\\/:*?"<>|]+/g,' ').trim()+' - ':'')+'InfoBase.html';
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html.slice(0,at),seed,html.slice(at)],{type:'text/html'})); a.download=name;
@@ -1956,6 +2078,7 @@ const SETTINGS_UI=[
     {key:'showAnswers',label:'Show answers right away',desc:'Off hides each answer until you click Show answer.',type:'switch'}]}
 ];
 const VERSIONS=[
+  ['1.2.1','Question sets find far more answers. Graded quiz printouts are read properly: questions come out in the right order, the choice you picked is the answer when it was graded right and is ruled out when it was graded wrong. Answer keys and worked solutions show each solution as the answer (there’s a checkbox for this on the Add files tab), an Answers or Solutions section at the end is matched back to its questions, and more ways of writing an answer are understood. Numbered instructions and lettered sub-parts are no longer mistaken for questions and choices.'],
   ['1.2.0','Formulas are found in the PDFs you add. Equations on slides, note sheets and book pages show up in search and on the Formula sheet tab as pictures of the page, so they read exactly as printed, each with a link to its slide or page. PDFs you added earlier are re-read once in the background. Equations that are images inside the PDF, or handwritten, can’t be picked out.'],
   ['1.1.4','RunDown is blue in the study apps menu.'],
   ['1.1.3','RunDown, a new Markdown word processor, joins the study apps menu.'],
